@@ -17,7 +17,7 @@ La aplicación utiliza herramientas como **yt-dlp** para descargar contenido y *
 
 ## 🛠️ Tecnologías
 
-- Java 21
+- Java 25
 - Spring Boot 4.0.5
 - Spring Web MVC + Spring Data JPA
 - **Base de datos**: PostgreSQL/MYSQL
@@ -177,7 +177,7 @@ spring.datasource.password=eco
 
 El Dockerfile incluye las siguientes dependencias:
 
-- **Java 21** (Eclipse Temurin)
+- **Java 25** (Eclipse Temurin)
 - **ffmpeg** - Procesamiento de audio
 - **yt-dlp** - Descarga de contenido de YouTube
 - **Python 3** - Dependencia de yt-dlp

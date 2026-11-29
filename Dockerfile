@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-jammy
+FROM eclipse-temurin:25-jdk-jammy
 
 RUN mkdir -p /app/music/raw /app/music/library /app/music/covers
 
