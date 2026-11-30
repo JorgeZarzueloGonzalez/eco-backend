@@ -47,13 +47,13 @@ public class ArtistService {
                         && !song.getAlbum().getArtist().getId().equals(artistId))
                 // Deduplicar por song.id manteniendo orden
                 .collect(Collectors.toMap(
-                        Song::getId,
+                        song -> song.getId(),
                         song -> new SongSummaryDetailDto(
                                 song.getId(),
                                 song.getTitle(),
                                 mapToSongAlbum(song)),
                         (first, second) -> first,
-                        LinkedHashMap::new))
+                        () -> new LinkedHashMap<>()))
                 .values()
                 .stream()
                 .toList();

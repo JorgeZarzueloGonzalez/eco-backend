@@ -154,7 +154,7 @@ public class MusicProcessorService {
     private List<String> parseArtistNames(String artistRaw) {
         return Arrays.stream(artistRaw
                 .split("(?i),|feat\\.|ft\\.|featuring"))
-                .map(String::trim)
+                .map(s -> s.trim())
                 .filter(s -> !s.isEmpty())
                 .distinct()
                 .toList();
