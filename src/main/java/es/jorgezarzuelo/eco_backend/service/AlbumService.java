@@ -4,9 +4,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import es.jorgezarzuelo.eco_backend.config.EcoProperties;
 import es.jorgezarzuelo.eco_backend.dto.album.AlbumDetailDto;
 import es.jorgezarzuelo.eco_backend.dto.album.AlbumListDto;
 import es.jorgezarzuelo.eco_backend.dto.artist.ArtistSummaryDto;
@@ -19,12 +19,13 @@ import jakarta.persistence.EntityNotFoundException;
 @Service
 public class AlbumService {
 
-    @Value("${app.cover.path}")
-    private String coverPath;
+    
+    private final EcoProperties ecoProperties;
 
     private final AlbumRepository albumRepository;
 
-    public AlbumService(AlbumRepository albumRepository) {
+    public AlbumService(EcoProperties ecoProperties, AlbumRepository albumRepository) {
+        this.ecoProperties = ecoProperties;
         this.albumRepository = albumRepository;
     }
 
@@ -44,7 +45,7 @@ public class AlbumService {
     public byte[] getAlbumCover(Long id) throws Exception {
         Album album = albumRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Album not found"));
 
-        Path coverFilePath = Path.of(coverPath, album.getCoverFilePath());
+        Path coverFilePath = ecoProperties.storage().covers().resolve(album.getCoverFilePath());
         return Files.readAllBytes(coverFilePath);
     }
 

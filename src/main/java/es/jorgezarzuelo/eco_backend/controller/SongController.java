@@ -12,7 +12,6 @@ import es.jorgezarzuelo.eco_backend.dto.song.SongListDto;
 import es.jorgezarzuelo.eco_backend.service.SongService;
 
 //Spring Core
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.core.io.support.ResourceRegion;
@@ -27,15 +26,11 @@ import org.springframework.http.ResponseEntity;
 //Java IO y NIO
 import java.io.IOException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/songs")
 public class SongController {
-
-    @Value("${app.library.path}")
-    private String libraryPath;
 
     private final SongService songService;
 
@@ -59,7 +54,7 @@ public class SongController {
     public ResponseEntity<ResourceRegion> streamAudio(@PathVariable Long id, @RequestHeader HttpHeaders headers)
             throws IOException {
 
-        Path path = Paths.get(libraryPath).resolve(songService.getFilePath(id));
+        Path path = songService.getAudioPath(id);
         UrlResource resource = new UrlResource(path.toUri());
 
         long contentLength = resource.contentLength();
