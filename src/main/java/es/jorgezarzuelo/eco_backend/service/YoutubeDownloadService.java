@@ -3,20 +3,21 @@ package es.jorgezarzuelo.eco_backend.service;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import es.jorgezarzuelo.eco_backend.config.EcoProperties;
 
 @Service
 public class YoutubeDownloadService {
 
     private final MusicProcessorService proccesor;
+    private final EcoProperties ecoProperties;
 
-    public YoutubeDownloadService(MusicProcessorService proccesor) {
+    public YoutubeDownloadService(MusicProcessorService proccesor, EcoProperties ecoProperties) {
         this.proccesor = proccesor;
+        this.ecoProperties = ecoProperties;
     }
 
-    @Value("${app.raw.path}")
-    private String rawFolder;
 
     public String downloadMp3(String url) throws Exception {
 
@@ -29,10 +30,10 @@ public class YoutubeDownloadService {
                 "--audio-quality", "0",
                 "--embed-metadata",
                 "--embed-thumbnail",
-                "--download-archive", rawFolder + "/downloaded.txt",
+                "--download-archive", ecoProperties.storage().raw().toString() + "/downloaded.txt",
                 "--yes-playlist",
                 "--convert-thumbnails", "jpg",
-                "-o", rawFolder + "/%(title)s.%(ext)s",
+                "-o", ecoProperties.storage().raw().toString() + "/%(title)s.%(ext)s",
                 url);
 
         builder.redirectErrorStream(true);

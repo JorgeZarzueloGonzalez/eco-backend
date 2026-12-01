@@ -1,9 +1,11 @@
 package es.jorgezarzuelo.eco_backend.service;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import es.jorgezarzuelo.eco_backend.config.EcoProperties;
 import es.jorgezarzuelo.eco_backend.dto.album.AlbumSummaryDto;
 import es.jorgezarzuelo.eco_backend.dto.artist.ArtistSummaryDto;
 import es.jorgezarzuelo.eco_backend.dto.song.SongDetailDto;
@@ -19,10 +21,12 @@ public class SongService {
 
     private final SongRepository songRepository;
     private final AlbumService albumService;
+    private final EcoProperties ecoProperties;
 
-    public SongService(SongRepository songRepository, AlbumService albumService) {
+    public SongService(SongRepository songRepository, AlbumService albumService, EcoProperties ecoProperties) {
         this.songRepository = songRepository;
         this.albumService = albumService;
+        this.ecoProperties = ecoProperties;
     }
 
     public List<SongListDto> getAllSongs() {
@@ -37,9 +41,9 @@ public class SongService {
                 mapToAlbumSummary(song.getAlbum()), song.getDuration());
     }
 
-    public String getFilePath(Long id) {
+    public Path getAudioPath(Long id) {
         Song song = songRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Song not found"));
-        return song.getFilePath();
+        return ecoProperties.storage().library().resolve(song.getFilePath());
     }
 
     public byte[] getSongCover(Long id) throws Exception {

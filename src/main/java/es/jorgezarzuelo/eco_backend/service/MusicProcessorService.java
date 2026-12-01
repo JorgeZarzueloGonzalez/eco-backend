@@ -3,19 +3,18 @@ package es.jorgezarzuelo.eco_backend.service;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mpatric.mp3agic.ID3v2;
 import com.mpatric.mp3agic.Mp3File;
 
+import es.jorgezarzuelo.eco_backend.config.EcoProperties;
 import es.jorgezarzuelo.eco_backend.model.Album;
 import es.jorgezarzuelo.eco_backend.model.Artist;
 import es.jorgezarzuelo.eco_backend.model.Song;
@@ -30,26 +29,20 @@ public class MusicProcessorService {
     private final ArtistRepository artistRepository;
     private final AlbumRepository albumRepository;
 
-    @Value("${app.raw.path}")
-    private String rawPath;
-
-    @Value("${app.library.path}")
-    private String libraryPath;
-
-    @Value("${app.cover.path}")
-    private String coversPath;
+    private final EcoProperties ecoProperties;
 
     public MusicProcessorService(SongRepository songRepository, ArtistRepository artistRepository,
-            AlbumRepository albumRepository) {
+            AlbumRepository albumRepository, EcoProperties ecoProperties) {
         this.songRepository = songRepository;
         this.artistRepository = artistRepository;
         this.albumRepository = albumRepository;
+        this.ecoProperties = ecoProperties;
     }
 
     @Transactional
     public void processFolder() throws Exception {
 
-        File folder = new File(rawPath);
+        File folder = ecoProperties.storage().raw().toFile();
         File[] files = folder.listFiles((dir, name) -> name.toLowerCase().endsWith(".mp3"));
 
         if (files == null)
@@ -99,7 +92,7 @@ public class MusicProcessorService {
                 byte[] coverData = tag.getAlbumImage();
                 String mine = tag.getAlbumImageMimeType();
                 String coverFileName = String.format("%s-%s.%s", mainArtist.getName(), albumRaw, mine.split("/")[1]);
-                Path coverPath = Path.of(coversPath, sanitizeFileName(coverFileName));
+                Path coverPath = ecoProperties.storage().covers().resolve(sanitizeFileName(coverFileName));
                 Files.write(coverPath, coverData);
                 coverFileName = sanitizeFileName(coverFileName);
                 album.setCoverFilePath(coverFileName);
@@ -131,7 +124,7 @@ public class MusicProcessorService {
             String newFileName = String.format("%s-%s(%d).mp3", song.getMainArtist().getName(), title, id);
             newFileName = sanitizeFileName(newFileName);
 
-            Path newPath = Paths.get(libraryPath, newFileName);
+            Path newPath = ecoProperties.storage().library().resolve(newFileName);
 
             // 4️ Mover archivo
             Files.move(file.toPath(), newPath, StandardCopyOption.REPLACE_EXISTING);
