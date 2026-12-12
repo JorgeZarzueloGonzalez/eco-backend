@@ -11,10 +11,10 @@ import es.jorgezarzuelo.eco_backend.dto.album.AlbumDetailDto;
 import es.jorgezarzuelo.eco_backend.dto.album.AlbumListDto;
 import es.jorgezarzuelo.eco_backend.dto.artist.ArtistSummaryDto;
 import es.jorgezarzuelo.eco_backend.dto.song.SongSummaryDto;
+import es.jorgezarzuelo.eco_backend.exception.ResourceNotFoundException;
 import es.jorgezarzuelo.eco_backend.model.Album;
 import es.jorgezarzuelo.eco_backend.model.Song;
 import es.jorgezarzuelo.eco_backend.repository.AlbumRepository;
-import jakarta.persistence.EntityNotFoundException;
 
 @Service
 public class AlbumService {
@@ -39,11 +39,11 @@ public class AlbumService {
         return albumRepository.findById(id)
                 .map(album -> new AlbumDetailDto(album.getId(), album.getTitle(), album.getReleaseYear(),
                         mapToAlbumArtist(album), mapToAlbumSongs(album.getSongs())))
-                .orElseThrow(() -> new EntityNotFoundException("Album not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Album", id));
     }
 
     public byte[] getAlbumCover(Long id) throws Exception {
-        Album album = albumRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Album not found"));
+        Album album = albumRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Album", id));
 
         Path coverFilePath = ecoProperties.storage().covers().resolve(album.getCoverFilePath());
         return Files.readAllBytes(coverFilePath);

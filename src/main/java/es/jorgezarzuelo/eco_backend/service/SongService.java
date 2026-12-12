@@ -10,11 +10,11 @@ import es.jorgezarzuelo.eco_backend.dto.album.AlbumSummaryDto;
 import es.jorgezarzuelo.eco_backend.dto.artist.ArtistSummaryDto;
 import es.jorgezarzuelo.eco_backend.dto.song.SongDetailDto;
 import es.jorgezarzuelo.eco_backend.dto.song.SongListDto;
+import es.jorgezarzuelo.eco_backend.exception.ResourceNotFoundException;
 import es.jorgezarzuelo.eco_backend.model.Album;
 import es.jorgezarzuelo.eco_backend.model.Artist;
 import es.jorgezarzuelo.eco_backend.model.Song;
 import es.jorgezarzuelo.eco_backend.repository.SongRepository;
-import jakarta.persistence.EntityNotFoundException;
 
 @Service
 public class SongService {
@@ -36,21 +36,21 @@ public class SongService {
     }
 
     public SongDetailDto getSongById(Long id) {
-        Song song = songRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Song not found"));
+        Song song = songRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Song", id));
         return new SongDetailDto(song.getId(), song.getTitle(), mapToArtistsSummary(song.getArtists()),
                 mapToAlbumSummary(song.getAlbum()), song.getDuration());
     }
 
     public Path getAudioPath(Long id) {
-        Song song = songRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Song not found"));
+        Song song = songRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Song", id));
         return ecoProperties.storage().library().resolve(song.getFilePath());
     }
 
     public byte[] getSongCover(Long id) throws Exception {
-        Song song = songRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Song not found"));
+        Song song = songRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Song", id));
         Album album = song.getAlbum();
         if (album == null || album.getCoverFilePath() == null) {
-            throw new EntityNotFoundException("Cover not found");
+            throw new ResourceNotFoundException("Cover of Song", id);
         }
         return albumService.getAlbumCover(album.getId());
     }

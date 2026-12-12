@@ -13,10 +13,10 @@ import es.jorgezarzuelo.eco_backend.dto.artist.ArtistListDto;
 import es.jorgezarzuelo.eco_backend.dto.artist.ArtistSummaryDto;
 import es.jorgezarzuelo.eco_backend.dto.song.SongSummaryDetailDto;
 import es.jorgezarzuelo.eco_backend.dto.song.SongSummaryDto;
+import es.jorgezarzuelo.eco_backend.exception.ResourceNotFoundException;
 import es.jorgezarzuelo.eco_backend.model.Album;
 import es.jorgezarzuelo.eco_backend.model.Song;
 import es.jorgezarzuelo.eco_backend.repository.ArtistRepository;
-import jakarta.persistence.EntityNotFoundException;
 
 @Service
 public class ArtistService {
@@ -36,7 +36,7 @@ public class ArtistService {
         return artistRepository.findById(id)
                 .map(artist -> new ArtistDetailDto(artist.getId(), artist.getName(),
                         mapToArtistAlbums(artist.getAlbums()), mapToArtistCollaborationSongs(artist.getId(), artist.getSongs())))
-                .orElseThrow(() -> new EntityNotFoundException("Artist not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Artist", id));
     }
 
     private List<SongSummaryDetailDto> mapToArtistCollaborationSongs(Long artistId, List<Song> songs) {
