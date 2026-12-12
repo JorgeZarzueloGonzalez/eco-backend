@@ -17,59 +17,89 @@ La aplicación utiliza herramientas como **yt-dlp** para descargar contenido y *
 
 ## 🛠️ Tecnologías
 
-- Java 25
-- Spring Boot 4.0.5
-- Spring Web MVC + Spring Data JPA
-- **Base de datos**: PostgreSQL/MYSQL
+- **Java 25**
+- **Spring Boot 4.2** (Web MVC + Data JPA + Validation)
+- **Base de datos**: PostgreSQL
 - **Procesamiento de audio**: ffmpeg, yt-dlp
 - **Lectura de metadatos MP3**: mp3agic
-- **Construcción**: Maven
+- **Logs**: SLF4J + Logback
+- **Tests**: JUnit 5, MockMvc y Testcontainers
+- **Construcción**: Maven (incluye el wrapper `./mvnw`)
 
-## 🚀 Instalación y Uso
+## 🚀 Desarrollo local
 
-### Construir la aplicación
+### Requisitos
+
+- **JDK 25**
+- **Docker** (para la base de datos y para los tests)
+- **yt-dlp** y **ffmpeg** en el `PATH` (solo hacen falta para descargar música)
+
+### 1. Arrancar PostgreSQL en el puerto 5432
 
 ```bash
-mvn clean package
+docker run -d --name eco-db \
+  -e POSTGRES_USER=eco \
+  -e POSTGRES_PASSWORD=eco \
+  -e POSTGRES_DB=eco \
+  -p 5432:5432 \
+  postgres:16-alpine
 ```
 
-### Ejecutar localmente
+Si ya tienes un Postgres en el 5432 con usuario, contraseña y base de datos `eco`, sirve ese.
+
+### 2. Arrancar la aplicación
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
-### Construir imagen Docker
+La API queda en `http://localhost:8080`. Hibernate crea las tablas al arrancar.
+
+Por defecto los ficheros se guardan en `./music/raw/`, `./music/library/` y `./music/covers/`, relativos al directorio desde el que arrancas. **Por ahora esas carpetas hay que crearlas a mano:**
 
 ```bash
+mkdir -p music/raw music/library music/covers
+```
+
+### Tests
+
+```bash
+./mvnw test
+```
+
+Los tests **no usan tu base de datos**: Testcontainers arranca un PostgreSQL temporal en Docker y lo borra al terminar. Solo necesitas tener Docker funcionando (`docker ps` sin `sudo`).
+
+### Construir el `.jar` y la imagen Docker
+
+```bash
+./mvnw clean package
 docker build -t eco-backend:latest .
 ```
 
-## 🐳 Variables de Entorno
+## ⚙️ Configuración
 
-Cuando ejecutes el contenedor Docker, puedes configurar las siguientes variables de entorno:
+Toda la configuración propia de la app está bajo el prefijo `eco` (clase `EcoProperties`) y **se valida al arrancar**: si falta una ruta, la aplicación no arranca.
+
+Cualquier propiedad se puede sobrescribir con una variable de entorno. Spring relaciona `eco.storage.raw` con `ECO_STORAGE_RAW` automáticamente (*relaxed binding*).
 
 | Variable | Descripción | Valor por defecto |
 |----------|-------------|-------------------|
-| `APP_LIBRARY_PATH` | Ruta donde se almacenan las canciones procesadas | `./music/library/` |
-| `APP_RAW_PATH` | Ruta donde se descargan las canciones sin procesar | `./music/raw/` |
-| `APP_COVER_PATH` | Ruta donde se almacenan las portadas de álbumes | `./music/covers/` |
-| `DB_URL` | URL de conexión a la base de datos | `jdbc:postgresql://localhost:5432/eco` |
+| `ECO_STORAGE_RAW` | Carpeta donde se descargan las canciones sin procesar | `./music/raw/` |
+| `ECO_STORAGE_LIBRARY` | Carpeta donde se guardan las canciones procesadas | `./music/library/` |
+| `ECO_STORAGE_COVERS` | Carpeta donde se guardan las portadas de los álbumes | `./music/covers/` |
+| `DB_URL` | URL JDBC de PostgreSQL | `jdbc:postgresql://localhost:5432/eco` |
 | `DB_USER` | Usuario de la base de datos | `eco` |
 | `DB_PASS` | Contraseña de la base de datos | `eco` |
-| `DB_TYPE` | Driver JDBC a utilizar | `org.postgresql.Driver` |
 
-### Ejemplo: Ejecutar contenedor con variables de entorno
+En la imagen Docker el directorio de trabajo es `/app`, así que las rutas por defecto quedan en `/app/music/...` (el `Dockerfile` ya crea esas carpetas).
+
+### Ejemplo: ejecutar el contenedor
 
 ```bash
 docker run -d \
-  -e APP_LIBRARY_PATH=/app/music/library \
-  -e APP_RAW_PATH=/app/music/raw \
-  -e APP_COVER_PATH=/app/music/covers \
-  -e DB_URL=jdbc:mysql://mysql:3306/eco_db \
-  -e DB_USER=admin \
+  -e DB_URL=jdbc:postgresql://db-host:5432/eco \
+  -e DB_USER=eco \
   -e DB_PASS=securepassword \
-  -e DB_TYPE=com.mysql.cj.jdbc.Driver \
   -p 8080:8080 \
   -v /data/music/library:/app/music/library \
   -v /data/music/raw:/app/music/raw \
@@ -116,20 +146,28 @@ services:
       - D:/docker/eco/data/music/covers:/app/music/covers
 ```
 
+> ⚠️ Si usas **PostgreSQL 18** o superior, monta el volumen en `/var/lib/postgresql` (no en `/var/lib/postgresql/data`): desde la versión 18 la imagen guarda los datos en `/var/lib/postgresql/18/...`.
+
 ## 📁 Estructura del Proyecto
 
 ```
 src/
 ├── main/
 │   ├── java/es/jorgezarzuelo/eco_backend/
+│   │   ├── config/              # EcoProperties (configuración tipada)
 │   │   ├── controller/          # Controladores REST
 │   │   ├── service/             # Servicios de negocio
 │   │   ├── repository/          # Acceso a datos
 │   │   ├── model/               # Entidades JPA
 │   │   ├── dto/                 # Data Transfer Objects
+│   │   ├── exception/           # Excepciones propias y GlobalExceptionHandler
 │   │   └── EcoBackendApplication.java
 │   └── resources/
 │       └── application.properties
+└── test/
+    └── java/es/jorgezarzuelo/eco_backend/
+        ├── EcoBackendApplicationTests.java
+        └── TestcontainersConfiguration.java   # PostgreSQL temporal para los tests
 ```
 
 ## 🔌 Endpoints Principales
@@ -137,7 +175,7 @@ src/
 - `GET /api/songs` - Obtener lista de canciones
 - `GET /api/songs/{id}` - Obtener detalles de una canción
 - `GET /api/songs/{id}/stream` - Stream MP3 por rangos (HTTP Range)
-- `GET /api/songs/{id}/cover` - Obtener portada embebida del MP3
+- `GET /api/songs/{id}/cover` - Obtener la portada del álbum de la canción
 - `POST /api/download?url={youtube_url}` - Descargar canción/lista desde YouTube y procesar
 - `GET /api/artists` - Obtener lista de artistas
 - `GET /api/artists/{id}` - Obtener detalle de artista y canciones asociadas
@@ -153,17 +191,28 @@ src/
 - `AlbumDetailDto`: `id`, `title`, `releaseYear`, `artist`, `songs[]`
 - `AlbumSummaryDto`: `id`, `title`, `releaseYear`, `artist`
 
-## 📝 Configuración de la Base de Datos
+## ❗ Errores de la API
+
+Los errores se devuelven con el formato estándar **Problem Details** ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) y `Content-Type: application/problem+json`:
+
+```bash
+$ curl -i localhost:8080/api/songs/999999
+HTTP/1.1 404
+Content-Type: application/problem+json
+
+{"detail":"Song 999999 not found","status":404,"title":"Resource Not Found"}
+```
+
+| Situación | Código |
+|-----------|--------|
+| El recurso no existe (canción, álbum, artista, portada) | `404 Not Found` |
+| Datos de entrada incorrectos | `400 Bad Request` |
+| Errores del propio Spring (JSON mal formado, método no permitido…) | Su código correspondiente |
+| Error inesperado | `500 Internal Server Error` con un mensaje genérico; el detalle completo va al log |
+
+## 📝 Base de Datos
 
 La aplicación usa **Hibernate** con `ddl-auto=update`, lo que significa que las tablas se crearán y actualizarán automáticamente basándose en las entidades JPA.
-
-### Conexión por defecto (local)
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/eco
-spring.datasource.username=eco
-spring.datasource.password=eco
-```
 
 ### Notas del modelo de artistas y canciones
 
@@ -183,16 +232,6 @@ El Dockerfile incluye las siguientes dependencias:
 - **Python 3** - Dependencia de yt-dlp
 - **curl** - Descargas
 
-## 📦 Volúmenes Docker
-
-Es recomendable montar volúmenes para persistencia:
-
-```bash
--v /ruta/local/library:/app/music/library
--v /ruta/local/raw:/app/music/raw
--v /ruta/local/covers:/app/music/covers
-```
-
 ## 🔐 Notas de Seguridad
 
 - En producción, **nunca uses las contraseñas por defecto**
@@ -202,5 +241,4 @@ Es recomendable montar volúmenes para persistencia:
 
 ---
 
-**Autor**: Jorge Zarzuelo González  
-**Licencia**: Verifica el archivo LICENSE
+**Autor**: Jorge Zarzuelo González
