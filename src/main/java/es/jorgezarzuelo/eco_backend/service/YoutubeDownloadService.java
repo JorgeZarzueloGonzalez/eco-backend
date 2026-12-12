@@ -3,6 +3,8 @@ package es.jorgezarzuelo.eco_backend.service;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import es.jorgezarzuelo.eco_backend.config.EcoProperties;
@@ -12,6 +14,7 @@ public class YoutubeDownloadService {
 
     private final MusicProcessorService proccesor;
     private final EcoProperties ecoProperties;
+    private static final Logger log = LoggerFactory.getLogger(YoutubeDownloadService.class);
 
     public YoutubeDownloadService(MusicProcessorService proccesor, EcoProperties ecoProperties) {
         this.proccesor = proccesor;
@@ -44,7 +47,7 @@ public class YoutubeDownloadService {
 
         String line;
         while ((line = reader.readLine()) != null) {
-            System.out.println(line); // Log opcional
+            log.debug("yt-dlp: {}", line);
         }
 
         int exitCode = process.waitFor();

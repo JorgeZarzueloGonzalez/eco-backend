@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,7 +30,7 @@ public class MusicProcessorService {
     private final SongRepository songRepository;
     private final ArtistRepository artistRepository;
     private final AlbumRepository albumRepository;
-
+    private static final Logger log = LoggerFactory.getLogger(MusicProcessorService.class);
     private final EcoProperties ecoProperties;
 
     public MusicProcessorService(SongRepository songRepository, ArtistRepository artistRepository,
@@ -100,7 +102,7 @@ public class MusicProcessorService {
             }
 
             if (songRepository.existsByTitleIgnoreCaseAndMainArtist(title, mainArtist)) {
-                System.out.println("Duplicado detectado: " + title + " - " + mainArtist.getName());
+                log.warn("Duplicate detected: {} - {}", title, mainArtist.getName());
                 file.delete();
                 continue;
             }
@@ -132,7 +134,7 @@ public class MusicProcessorService {
             // 5️ Actualizar filePath
             song.setFilePath(newFileName);
 
-            System.out.println("Procesado: " + newFileName);
+            log.info("Processed: {}", newFileName);
         }
     }
 
