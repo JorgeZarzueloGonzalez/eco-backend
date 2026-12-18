@@ -154,13 +154,19 @@ services:
 src/
 ├── main/
 │   ├── java/es/jorgezarzuelo/eco_backend/
-│   │   ├── config/              # EcoProperties (configuración tipada)
-│   │   ├── controller/          # Controladores REST
-│   │   ├── service/             # Servicios de negocio
-│   │   ├── repository/          # Acceso a datos
-│   │   ├── model/               # Entidades JPA
-│   │   ├── dto/                 # Data Transfer Objects
-│   │   ├── exception/           # Excepciones propias y GlobalExceptionHandler
+│   │   ├── album/               # Álbumes: entidad, repositorio, servicio, controlador y DTO
+│   │   │   └── dto/
+│   │   ├── artist/              # Artistas: entidad, repositorio, servicio, controlador y DTO
+│   │   │   └── dto/
+│   │   ├── track/               # Pistas (Track) y sus créditos de artista
+│   │   │   ├── Track.java
+│   │   │   ├── TrackArtist.java       # Artista de una pista con su rol y posición
+│   │   │   ├── TrackArtistId.java     # Clave compuesta (track_id, artist_id)
+│   │   │   ├── ArtistRole.java        # MAIN o FEATURED
+│   │   │   ├── TrackRepository.java · TrackService.java · TrackController.java
+│   │   │   └── dto/
+│   │   ├── importer/            # Descarga desde YouTube y procesado de los MP3
+│   │   ├── common/              # Auditable, EcoProperties, excepciones y GlobalExceptionHandler
 │   │   └── EcoBackendApplication.java
 │   └── resources/
 │       └── application.properties
@@ -169,6 +175,8 @@ src/
         ├── EcoBackendApplicationTests.java
         └── TestcontainersConfiguration.java   # PostgreSQL temporal para los tests
 ```
+
+El código se organiza **por funcionalidad**: cada carpeta tiene todo lo de su parte del dominio (entidad, repositorio, servicio, controlador y DTO).
 
 ## 🔌 Endpoints Principales
 
@@ -220,7 +228,7 @@ La aplicación usa **Hibernate** con `ddl-auto=update`, lo que significa que las
 - El artista principal es el crédito con rol `MAIN`; se usa para detectar duplicados al importar.
 - Cada canción pertenece a un álbum (`ManyToOne` con `album`).
 - Cada álbum pertenece a un artista (`ManyToOne` con `artist`) y contiene canciones (`OneToMany`).
-- Detección de duplicados por `title + mainArtist`.
+- Artistas, álbumes y pistas heredan de `Auditable`: guardan `created_at` y `updated_at` automáticamente.
 
 ## 🔧 Requisitos del Contenedor
 
