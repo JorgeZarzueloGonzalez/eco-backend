@@ -23,8 +23,8 @@ class EcoBackendApplicationTests {
 	}
 
 	@Test
-	void unknownSongReturns404(){
-		var request = mockMvc.get().uri("/api/songs/999999999");
+	void unknownTrackReturns404(){
+		var request = mockMvc.get().uri("/api/tracks/999999999");
 		assertThat(request).hasStatus(HttpStatus.NOT_FOUND);
 	}
 }

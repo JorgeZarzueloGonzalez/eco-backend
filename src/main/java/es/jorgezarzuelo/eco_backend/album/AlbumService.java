@@ -11,8 +11,8 @@ import es.jorgezarzuelo.eco_backend.album.dto.AlbumListDto;
 import es.jorgezarzuelo.eco_backend.artist.dto.ArtistSummaryDto;
 import es.jorgezarzuelo.eco_backend.common.EcoProperties;
 import es.jorgezarzuelo.eco_backend.common.ResourceNotFoundException;
-import es.jorgezarzuelo.eco_backend.track.Song;
-import es.jorgezarzuelo.eco_backend.track.dto.SongSummaryDto;
+import es.jorgezarzuelo.eco_backend.track.Track;
+import es.jorgezarzuelo.eco_backend.track.dto.TrackSummaryDto;
 
 @Service
 public class AlbumService {
@@ -36,7 +36,7 @@ public class AlbumService {
     public AlbumDetailDto getAlbumById(Long id) {
         return albumRepository.findById(id)
                 .map(album -> new AlbumDetailDto(album.getId(), album.getTitle(), album.getReleaseYear(),
-                        mapToAlbumArtist(album), mapToAlbumSongs(album.getSongs())))
+                        mapToAlbumArtist(album), mapToAlbumTracks(album.getTracks())))
                 .orElseThrow(() -> new ResourceNotFoundException("Album", id));
     }
 
@@ -51,9 +51,9 @@ public class AlbumService {
         return new ArtistSummaryDto(album.getArtist().getId(), album.getArtist().getName());
     }
 
-    private List<SongSummaryDto> mapToAlbumSongs(List<Song> songs) {
-        return songs.stream()
-                .map(song -> new SongSummaryDto(song.getId(), song.getTitle()))
+    private List<TrackSummaryDto> mapToAlbumTracks(List<Track> tracks) {
+        return tracks.stream()
+                .map(track -> new TrackSummaryDto(track.getId(), track.getTitle()))
                 .toList();
     }
 

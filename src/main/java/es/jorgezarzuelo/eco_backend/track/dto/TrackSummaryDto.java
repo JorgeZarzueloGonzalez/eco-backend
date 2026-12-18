@@ -1,6 +1,6 @@
 package es.jorgezarzuelo.eco_backend.track.dto;
 
-public record SongSummaryDto(
+public record TrackSummaryDto(
         Long id,
         String title) {
 }

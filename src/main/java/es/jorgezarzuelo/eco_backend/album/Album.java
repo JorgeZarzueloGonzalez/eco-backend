@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import es.jorgezarzuelo.eco_backend.artist.Artist;
-import es.jorgezarzuelo.eco_backend.track.Song;
+import es.jorgezarzuelo.eco_backend.common.Auditable;
+import es.jorgezarzuelo.eco_backend.track.Track;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -13,6 +15,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -20,24 +23,25 @@ import jakarta.persistence.UniqueConstraint;
 @Table(name = "album", uniqueConstraints = {
         @UniqueConstraint(columnNames = { "title", "artist_id" })
 })
-public class Album {
+public class Album extends Auditable{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String title;
-    private int releaseYear;
+    private Integer releaseYear;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "artist_id", nullable = false)
     private Artist artist;
     @OneToMany(mappedBy = "album", fetch = FetchType.LAZY)
-    private List<Song> songs = new ArrayList<>();
+    @OrderBy("discNumber, trackNumber, id")
+    private List<Track> tracks = new ArrayList<>();
+    @Column(name = "cover_file")
     private String coverFilePath;
 
     public Album() {
     }
 
-    // Getters, and setters
     public Long getId() {
         return id;
     }
@@ -54,11 +58,11 @@ public class Album {
         this.title = title;
     }
 
-    public int getReleaseYear() {
+    public Integer getReleaseYear() {
         return releaseYear;
     }
 
-    public void setReleaseYear(int releaseYear) {
+    public void setReleaseYear(Integer releaseYear) {
         this.releaseYear = releaseYear;
     }
 
@@ -70,12 +74,12 @@ public class Album {
         this.artist = artist;
     }
 
-    public List<Song> getSongs() {
-        return songs;
+    public List<Track> getTracks() {
+        return tracks;
     }
 
-    public void setSongs(List<Song> songs) {
-        this.songs = songs;
+    public void setTracks(List<Track> tracks) {
+        this.tracks = tracks;
     }
 
     public String getCoverFilePath() {
@@ -85,10 +89,4 @@ public class Album {
     public void setCoverFilePath(String coverFilePath) {
         this.coverFilePath = coverFilePath;
     }
-
-    public void addSong(Song song) {
-        songs.add(song);
-        song.setAlbum(this);
-    }
-
 }

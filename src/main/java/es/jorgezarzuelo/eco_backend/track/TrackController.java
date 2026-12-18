@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import es.jorgezarzuelo.eco_backend.track.dto.SongDetailDto;
-import es.jorgezarzuelo.eco_backend.track.dto.SongListDto;
+import es.jorgezarzuelo.eco_backend.track.dto.TrackDetailDto;
+import es.jorgezarzuelo.eco_backend.track.dto.TrackListDto;
 
 //Spring Core
 import org.springframework.core.io.Resource;
@@ -28,32 +28,32 @@ import java.nio.file.Path;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/songs")
-public class SongController {
+@RequestMapping("/api/tracks")
+public class TrackController {
 
-    private final SongService songService;
+    private final TrackService trackService;
 
-    public SongController(SongService songService) {
-        this.songService = songService;
+    public TrackController(TrackService trackService) {
+        this.trackService = trackService;
     }
 
     private static final long CHUNK_SIZE = 1024 * 1024; // 1MB
 
     @GetMapping
-    public List<SongListDto> getAllSongs() {
-        return songService.getAllSongs();
+    public List<TrackListDto> getAllTracks() {
+        return trackService.getAllTracks();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<SongDetailDto> getSongById(@PathVariable Long id) {
-        return ResponseEntity.ok(songService.getSongById(id));
+    public ResponseEntity<TrackDetailDto> getTrackById(@PathVariable Long id) {
+        return ResponseEntity.ok(trackService.getTrackById(id));
     }
 
     @GetMapping("/{id}/stream")
     public ResponseEntity<ResourceRegion> streamAudio(@PathVariable Long id, @RequestHeader HttpHeaders headers)
             throws IOException {
 
-        Path path = songService.getAudioPath(id);
+        Path path = trackService.getAudioPath(id);
         UrlResource resource = new UrlResource(path.toUri());
 
         long contentLength = resource.contentLength();
@@ -67,7 +67,7 @@ public class SongController {
     @GetMapping("/{id}/cover")
     public ResponseEntity<byte[]> getCover(@PathVariable Long id) throws Exception {
 
-        byte[] image = songService.getSongCover(id);
+        byte[] image = trackService.getTrackCover(id);
 
         return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG) // o detectar tipo dinámicamente
                 .body(image);

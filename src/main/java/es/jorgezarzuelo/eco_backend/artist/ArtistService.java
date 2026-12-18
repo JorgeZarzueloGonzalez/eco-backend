@@ -13,70 +13,74 @@ import es.jorgezarzuelo.eco_backend.artist.dto.ArtistDetailDto;
 import es.jorgezarzuelo.eco_backend.artist.dto.ArtistListDto;
 import es.jorgezarzuelo.eco_backend.artist.dto.ArtistSummaryDto;
 import es.jorgezarzuelo.eco_backend.common.ResourceNotFoundException;
-import es.jorgezarzuelo.eco_backend.track.Song;
-import es.jorgezarzuelo.eco_backend.track.dto.SongSummaryDetailDto;
-import es.jorgezarzuelo.eco_backend.track.dto.SongSummaryDto;
+import es.jorgezarzuelo.eco_backend.track.Track;
+import es.jorgezarzuelo.eco_backend.track.TrackArtist;
+import es.jorgezarzuelo.eco_backend.track.dto.TrackSummaryDetailDto;
+import es.jorgezarzuelo.eco_backend.track.dto.TrackSummaryDto;
 
 @Service
 public class ArtistService {
 
-    private final ArtistRepository artistRepository;
+        private final ArtistRepository artistRepository;
 
-    public ArtistService(ArtistRepository artistRepository) {
-        this.artistRepository = artistRepository;
-    }
+        public ArtistService(ArtistRepository artistRepository) {
+                this.artistRepository = artistRepository;
+        }
 
-    public List<ArtistListDto> getAllArtists() {
-        return artistRepository.findAll().stream()
-                .map(artist -> new ArtistListDto(artist.getId(), artist.getName())).toList();
-    }
+        public List<ArtistListDto> getAllArtists() {
+                return artistRepository.findAll().stream()
+                                .map(artist -> new ArtistListDto(artist.getId(), artist.getName())).toList();
+        }
 
-    public ArtistDetailDto getArtistById(Long id) {
-        return artistRepository.findById(id)
-                .map(artist -> new ArtistDetailDto(artist.getId(), artist.getName(),
-                        mapToArtistAlbums(artist.getAlbums()), mapToArtistCollaborationSongs(artist.getId(), artist.getSongs())))
-                .orElseThrow(() -> new ResourceNotFoundException("Artist", id));
-    }
+        public ArtistDetailDto getArtistById(Long id) {
+                return artistRepository.findById(id)
+                                .map(artist -> new ArtistDetailDto(artist.getId(), artist.getName(),
+                                                mapToArtistAlbums(artist.getAlbums()),
+                                                mapToArtistCollaborationTracks(artist.getId(), artist.getCredits())))
+                                .orElseThrow(() -> new ResourceNotFoundException("Artist", id));
+        }
 
-    private List<SongSummaryDetailDto> mapToArtistCollaborationSongs(Long artistId, List<Song> songs) {
-        return songs.stream()
-                // Solo canciones donde participa pero el album no es suyo
-                .filter(song -> song.getAlbum() != null
-                        && song.getAlbum().getArtist() != null
-                        && !song.getAlbum().getArtist().getId().equals(artistId))
-                // Deduplicar por song.id manteniendo orden
-                .collect(Collectors.toMap(
-                        song -> song.getId(),
-                        song -> new SongSummaryDetailDto(
-                                song.getId(),
-                                song.getTitle(),
-                                mapToSongAlbum(song)),
-                        (first, second) -> first,
-                        () -> new LinkedHashMap<>()))
-                .values()
-                .stream()
-                .toList();
-    }
+        private List<TrackSummaryDetailDto> mapToArtistCollaborationTracks(Long artistId, List<TrackArtist> credits) {
+                return credits.stream()
+                                .map(credit -> credit.getTrack())
+                                // Solo canciones donde participa pero el album no es suyo
+                                .filter(track -> track.getAlbum() != null
+                                                && track.getAlbum().getArtist() != null
+                                                && !track.getAlbum().getArtist().getId().equals(artistId))
+                                // Deduplicar por track.id manteniendo orden
+                                .collect(Collectors.toMap(
+                                                track -> track.getId(),
+                                                track -> new TrackSummaryDetailDto(
+                                                                track.getId(),
+                                                                track.getTitle(),
+                                                                mapToTrackAlbum(track)),
+                                                (first, second) -> first,
+                                                () -> new LinkedHashMap<>()))
+                                .values()
+                                .stream()
+                                .toList();
+        }
 
-    private AlbumSummaryDto mapToSongAlbum(Song song) {
-        return new AlbumSummaryDto(song.getAlbum().getId(), song.getAlbum().getTitle(),
-                song.getAlbum().getReleaseYear(), mapToAlbumArtist(song.getAlbum()));
-    }
+        private AlbumSummaryDto mapToTrackAlbum(Track track) {
+                return new AlbumSummaryDto(track.getAlbum().getId(), track.getAlbum().getTitle(),
+                                track.getAlbum().getReleaseYear(), mapToAlbumArtist(track.getAlbum()));
+        }
 
-    private ArtistSummaryDto mapToAlbumArtist(Album album) {
-        return new ArtistSummaryDto(album.getArtist().getId(), album.getArtist().getName());
-    }
+        private ArtistSummaryDto mapToAlbumArtist(Album album) {
+                return new ArtistSummaryDto(album.getArtist().getId(), album.getArtist().getName());
+        }
 
-    private List<SongSummaryDto> mapToArtistSong(List<Song> songs) {
-        return songs.stream()
-                .map(song -> new SongSummaryDto(song.getId(), song.getTitle()))
-                .toList();
-    }
+        private List<TrackSummaryDto> mapToArtistTracks(List<Track> tracks) {
+                return tracks.stream()
+                                .map(track -> new TrackSummaryDto(track.getId(), track.getTitle()))
+                                .toList();
+        }
 
-    private List<AlbumArtistDto> mapToArtistAlbums(List<Album> albums) {
-        return albums.stream()
-                .map(album -> new AlbumArtistDto(album.getId(), album.getTitle(), album.getReleaseYear(),
-                        mapToArtistSong(album.getSongs())))
-                .toList();
-    }
+        private List<AlbumArtistDto> mapToArtistAlbums(List<Album> albums) {
+                return albums.stream()
+                                .map(album -> new AlbumArtistDto(album.getId(), album.getTitle(),
+                                                album.getReleaseYear(),
+                                                mapToArtistTracks(album.getTracks())))
+                                .toList();
+        }
 }

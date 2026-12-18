@@ -172,10 +172,10 @@ src/
 
 ## 🔌 Endpoints Principales
 
-- `GET /api/songs` - Obtener lista de canciones
-- `GET /api/songs/{id}` - Obtener detalles de una canción
-- `GET /api/songs/{id}/stream` - Stream MP3 por rangos (HTTP Range)
-- `GET /api/songs/{id}/cover` - Obtener la portada del álbum de la canción
+- `GET /api/tracks` - Obtener lista de canciones
+- `GET /api/tracks/{id}` - Obtener detalles de una canción
+- `GET /api/tracks/{id}/stream` - Stream MP3 por rangos (HTTP Range)
+- `GET /api/tracks/{id}/cover` - Obtener la portada del álbum de la canción
 - `POST /api/download?url={youtube_url}` - Descargar canción/lista desde YouTube y procesar
 - `GET /api/artists` - Obtener lista de artistas
 - `GET /api/artists/{id}` - Obtener detalle de artista y canciones asociadas
@@ -186,9 +186,9 @@ src/
 ### DTOs principales de artistas y álbumes
 
 - `ArtistListDto`: `id`, `name`
-- `ArtistDetailDto`: `id`, `name`, `ownAlbums[]`, `collaborationSongs[]`
+- `ArtistDetailDto`: `id`, `name`, `ownAlbums[]`, `collaborationTracks[]`
 - `AlbumListDto`: `id`, `title`, `releaseYear`
-- `AlbumDetailDto`: `id`, `title`, `releaseYear`, `artist`, `songs[]`
+- `AlbumDetailDto`: `id`, `title`, `releaseYear`, `artist`, `tracks[]`
 - `AlbumSummaryDto`: `id`, `title`, `releaseYear`, `artist`
 
 ## ❗ Errores de la API
@@ -196,11 +196,11 @@ src/
 Los errores se devuelven con el formato estándar **Problem Details** ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) y `Content-Type: application/problem+json`:
 
 ```bash
-$ curl -i localhost:8080/api/songs/999999
+$ curl -i localhost:8080/api/tracks/999999
 HTTP/1.1 404
 Content-Type: application/problem+json
 
-{"detail":"Song 999999 not found","status":404,"title":"Resource Not Found"}
+{"detail":"Track 999999 not found","status":404,"title":"Resource Not Found"}
 ```
 
 | Situación | Código |
@@ -216,8 +216,8 @@ La aplicación usa **Hibernate** con `ddl-auto=update`, lo que significa que las
 
 ### Notas del modelo de artistas y canciones
 
-- Relación `ManyToMany` entre canciones y artistas (`song_artist`).
-- Cada canción guarda también un `mainArtist` para búsquedas/deduplicación rápida.
+- Relación entre canciones y artistas con la entidad `TrackArtist` (tabla `track_artist`), que guarda el rol (`MAIN` o `FEATURED`) y la posición de cada artista.
+- El artista principal es el crédito con rol `MAIN`; se usa para detectar duplicados al importar.
 - Cada canción pertenece a un álbum (`ManyToOne` con `album`).
 - Cada álbum pertenece a un artista (`ManyToOne` con `artist`) y contiene canciones (`OneToMany`).
 - Detección de duplicados por `title + mainArtist`.
